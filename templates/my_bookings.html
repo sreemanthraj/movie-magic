@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}My Bookings | Movie Magic{% endblock %}
+
+{% block content %}
+<div class="section-header">
+  <div>
+    <h2>My Bookings</h2>
+    <p class="muted">Manage your confirmed tickets and digital passes.</p>
+  </div>
+  <a class="btn btn-primary btn-sm" href="{{ url_for('index') }}">Browse Movies</a>
+</div>
+
+{% if bookings %}
+  <div class="show-list">
+    {% for booking in bookings %}
+      <div class="show-card">
+        <div class="show-info">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px; flex-wrap:wrap;">
+            <h3>{{ booking.movie_title }}</h3>
+            <span class="status-badge {% if booking.status == 'CONFIRMED' %}status-confirmed{% else %}status-cancelled{% endif %}">
+              {{ booking.status }}
+            </span>
+          </div>
+          <p class="muted">
+            Booking ID: <strong>{{ booking.booking_id }}</strong> &bull;
+            {{ booking.theater }} ({{ booking.city }}) &bull;
+            {{ booking.show_date }} at {{ booking.show_time }}
+          </p>
+          <p class="muted" style="margin-top:4px;">
+            Seats: <strong style="color:var(--gold);">{{ booking.seats | join(', ') }}</strong> &bull;
+            Total: <strong>INR {{ booking.total_amount }}</strong>
+          </p>
+        </div>
+
+        <div class="show-actions">
+          <a class="btn btn-secondary btn-sm" href="{{ url_for('booking_confirmation', booking_id=booking.booking_id) }}">
+            View E-Ticket
+          </a>
+          {% if booking.status == 'CONFIRMED' %}
+            <form method="post" action="{{ url_for('cancel_booking', booking_id=booking.booking_id) }}" onsubmit="return confirm('Cancel booking {{ booking.booking_id }} and release seats?');">
+              <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card">
+    <h3>No bookings yet</h3>
+    <p class="muted" style="margin:8px 0 16px;">
+      Pick a movie and book your favorite seats in seconds!
+    </p>
+    <a class="btn btn-primary" href="{{ url_for('index') }}">Explore Now Showing</a>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Login – Movie Magic{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+  <div class="card auth-card">
+    <div style="display:flex; align-items:center; gap:14px; margin-bottom:16px;">
+      <span class="brand-mark-wrap" style="width:54px; height:54px; border-radius:14px;">
+        <img class="brand-icon" src="{{ url_for('static', filename='img/brand-logo.jpg') }}" alt="Movie Magic" />
+      </span>
+      <div class="mono" style="font-size:0.72rem; letter-spacing:0.14em; color:var(--text-soft);">
+        INSTANT ACCESS
+      </div>
+    </div>
+    <h1>Sign in to Movie Magic</h1>
+    <p class="muted" style="margin-bottom: 22px;">
+      Just enter your email and password to book tickets and receive Amazon SNS email confirmations — no separate registration needed.
+    </p>
+
+    <form method="post" action="{{ url_for('login', next=next_url) }}">
+      <input type="hidden" name="next" value="{{ next_url }}" />
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input class="input" id="email" name="email" type="email" value="{{ email }}" required placeholder="you@example.com" />
+      </div>
+      <div class="form-group">
+        <label for="name">Name <span class="muted" style="font-weight:400;">(optional)</span></label>
+        <input class="input" id="name" name="name" type="text" placeholder="Your name for the e-ticket" />
+      </div>
+      <div class="form-group">
+        <label for="password">Password (min 6 characters)</label>
+        <input class="input" id="password" name="password" type="password" required minlength="6" placeholder="Enter password" />
+      </div>
+      <button class="btn btn-primary btn-pill" style="width:100%;" type="submit">Continue &amp; Sign In</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

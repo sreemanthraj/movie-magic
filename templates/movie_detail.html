@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}{{ movie.title }} – Showtimes | Movie Magic{% endblock %}
+
+{% block content %}
+<div class="district-showtimes-shell">
+  <!-- Compact District-Style Movie Header -->
+  <div class="district-movie-header">
+    <div class="district-movie-main">
+      <div class="mini-poster" style="background: {{ movie.poster_gradient }};">
+        {% if movie.poster_url %}
+          <img class="poster-img-bg" src="{{ movie.poster_url }}" alt="{{ movie.title }}" />
+        {% endif %}
+        <span class="rating-chip" style="font-size:0.68rem; padding:2px 6px; align-self:flex-start;">
+          &#9733; {{ movie.rating }}
+        </span>
+        <span style="font-size:0.72rem; font-weight:700; line-height:1.15;">
+          {{ movie.title }}
+        </span>
+      </div>
+
+      <div>
+        <h1 class="district-movie-title">
+          {{ movie.title }}<span class="district-movie-year">({{ movie.release_year }})</span>
+        </h1>
+        <div class="district-movie-meta">
+          <span>{{ movie.certificate }} &nbsp;|&nbsp; {{ movie.duration }}</span>
+          <span>{{ movie.language }}</span>
+          <span>{{ movie.genre }}</span>
+        </div>
+      </div>
+    </div>
+
+    <a class="btn btn-secondary btn-sm btn-pill" href="{{ url_for('index') }}">
+      &larr; All Movies
+    </a>
+  </div>
+
+  <!-- Date Strip -->
+  <div class="date-strip">
+    <span class="month-pill">DEC</span>
+    {% if 'Today' in available_dates %}
+      <a
+        class="date-tile {% if selected_date == 'Today' %}active{% endif %}"
+        href="{{ url_for('movie_detail', movie_id=movie.movie_id, city=selected_city, date='Today', slot=selected_slot) }}"
+      >
+        <span class="date-tile-top">14</span>
+        <span class="date-tile-sub">Today</span>
+      </a>
+    {% endif %}
+    {% if 'Tomorrow' in available_dates %}
+      <a
+        class="date-tile {% if selected_date == 'Tomorrow' %}active{% endif %}"
+        href="{{ url_for('movie_detail', movie_id=movie.movie_id, city=selected_city, date='Tomorrow', slot=selected_slot) }}"
+      >
+        <span class="date-tile-top">15</span>
+        <span class="date-tile-sub">Tomorrow</span>
+      </a>
+    {% endif %}
+    <a
+      class="date-tile {% if selected_date == 'all' %}active{% endif %}"
+      href="{{ url_for('movie_detail', movie_id=movie.movie_id, city=selected_city, date='all', slot=selected_slot) }}"
+    >
+      <span class="date-tile-top">All</span>
+      <span class="date-tile-sub">Dates</span>
+    </a>
+  </div>
+
+  <!-- Info Banner -->
+  <div class="district-info-banner">
+    Showing shows for <strong>{{ 'All Dates' if selected_date == 'all' else selected_date }}</strong>
+    &bull; Select any showtime slot below to open the 3D Auditorium Seat Picker.
+  </div>
+
+  <!-- Filter Row (Cities + Time Slots) -->
+  <div class="district-filter-row">
+    <a
+      class="district-chip {% if not selected_city %}active{% endif %}"
+      href="{{ url_for('movie_detail', movie_id=movie.movie_id, date=selected_date, slot=selected_slot) }}"
+    >
+      All Cities
+    </a>
+    {% for city in movie.cities %}
+      <a
+        class="district-chip {% if selected_city == city %}active{% endif %}"
+        href="{{ url_for('movie_detail', movie_id=movie.movie_id, city=city, date=selected_date, slot=selected_slot) }}"
+      >
+        {{ city }}
+      </a>
+    {% endfor %}
+
+    <span class="filter-divider"></span>
+
+    <a
+      class="district-chip {% if not selected_slot %}active{% endif %}"
+      href="{{ url_for('movie_detail', movie_id=movie.movie_id, city=selected_city, date=selected_date) }}"
+    >
+      All Times
+    </a>
+    <a
+      class="district-chip {% if selected_slot == 'morning' %}active{% endif %}"
+      href="{{ url_for('movie_detail', movie_id=movie.movie_id, city=selected_city, date=selected_date, slot='morning') }}"
+    >
+      Morning
+    </a>
+    <a
+      class="district-chip {% if selected_slot == 'after5' %}active{% endif %}"
+      href="{{ url_for('movie_detail', movie_id=movie.movie_id, city=selected_city, date=selected_date, slot='after5') }}"
+    >
+      After 5 PM
+    </a>
+  </div>
+
+  <!-- Status Legend -->
+  <div class="showtime-legend">
+    <span class="legend-dot-item">&#9728; Early morning show</span>
+    <span class="legend-dot-item"><span class="dot-available"></span> Available</span>
+    <span class="legend-dot-item"><span class="dot-fast-filling"></span> Filling fast</span>
+    <span class="legend-dot-item"><span class="dot-almost-full"></span> Almost full</span>
+  </div>
+
+  <!-- Theater-Grouped Showtime Rows -->
+  {% if theater_groups %}
+    <div class="theater-group-list">
+      {% for group in theater_groups %}
+        <div class="theater-group-card">
+          <div class="theater-meta-col">
+            <div class="theater-avatar">{{ group.badge }}</div>
+            <div>
+              <h3 class="theater-name">{{ group.theater }}</h3>
+              <div class="theater-submeta">
+                {{ group.city }} &bull; M-Ticket &bull; Instant SNS Alert
+              </div>
+            </div>
+          </div>
+
+          <div class="theater-slots-col">
+            {% for show in group.shows %}
+              <div class="slot-wrapper">
+                {% if show.available_count > 0 %}
+                  <a
+                    class="slot-box status-{{ show.slot_status }}"
+                    href="{{ url_for('book_show', movie_id=movie.movie_id, show_id=show.show_id) }}"
+                    title="{{ show.available_count }} seats available &bull; INR {{ show.price }}"
+                  >
+                    <div class="slot-time">
+                      <span>{{ show.show_time }}</span>
+                      {% if show.is_early_morning %}
+                        <span style="color:var(--gold); font-size:0.78rem;">&#9728;</span>
+                      {% elif show.slot_status == 'filling_fast' %}
+                        <span class="dot-fast-filling"></span>
+                      {% elif show.slot_status == 'almost_full' %}
+                        <span class="dot-almost-full"></span>
+                      {% endif %}
+                    </div>
+                    <div class="slot-screen">{{ show.screen }}</div>
+                  </a>
+                {% else %}
+                  <div class="slot-box" style="opacity:0.4; cursor:not-allowed;">
+                    <div class="slot-time">{{ show.show_time }}</div>
+                    <div class="slot-screen">SOLD OUT</div>
+                  </div>
+                {% endif %}
+                <span class="slot-footer-meta">
+                  {{ show.get('format', '2D') }} &bull; INR {{ show.price }}
+                </span>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card">
+      <h3>No showtimes match these filters</h3>
+      <p class="muted" style="margin: 8px 0 16px;">
+        Try switching to All Dates or clearing your Morning / After 5 PM filter.
+      </p>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('movie_detail', movie_id=movie.movie_id) }}">
+        Reset Showtime Filters
+      </a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

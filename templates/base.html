@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Movie Magic – Book Movie Tickets Online{% endblock %}</title>
+  <link rel="icon" type="image/jpeg" href="{{ url_for('static', filename='img/app-icon.jpg') }}" />
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/app-icon.jpg') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container">
+      <div class="nav-top-row">
+        <div class="nav-left-group">
+          <a class="brand" href="{{ url_for('index') }}">
+            <span class="brand-mark-wrap">
+              <img class="brand-icon" src="{{ url_for('static', filename='img/app-icon.jpg') }}" alt="Movie Magic" />
+            </span>
+            <span class="brand-wordmark">MOVIE <span>MAGIC</span></span>
+          </a>
+
+          <form class="nav-city-form" method="get" action="{{ url_for('index') }}">
+            <span class="nav-pin">&#9906;</span>
+            <select class="nav-city-select" name="city" onchange="this.form.submit()" aria-label="Select city">
+              <option value="">All Cities</option>
+              {% for city in all_cities %}
+                <option value="{{ city }}" {% if selected_city is defined and selected_city == city %}selected{% endif %}>{{ city }}</option>
+              {% endfor %}
+            </select>
+          </form>
+        </div>
+
+        <form class="nav-search-form" method="get" action="{{ url_for('index') }}">
+          {% if selected_city is defined and selected_city %}
+            <input type="hidden" name="city" value="{{ selected_city }}" />
+          {% endif %}
+          <span class="nav-search-pill">Movies</span>
+          <input
+            class="nav-search-input"
+            type="text"
+            name="q"
+            value="{{ search_query if search_query is defined else '' }}"
+            placeholder="Search for movies, genres, languages..."
+          />
+        </form>
+
+        <div class="nav-right-group">
+          <span class="badge-backend {% if backend_mode == 'aws' %}aws{% endif %}">
+            {% if backend_mode == 'aws' %}AWS{% else %}LOCAL{% endif %}
+          </span>
+          {% if current_user %}
+            <span class="user-pill">{{ current_user.name }}</span>
+            <form action="{{ url_for('logout') }}" method="post" style="display:inline;">
+              <button type="submit" class="btn btn-secondary btn-sm btn-pill">Logout</button>
+            </form>
+          {% else %}
+            <a class="btn btn-secondary btn-sm btn-pill" href="{{ url_for('login') }}">Login</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <nav class="nav-sub-row">
+        <a class="sub-tab {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}">Movies</a>
+        {% if current_user %}
+          <a class="sub-tab {% if request.endpoint == 'my_bookings' %}active{% endif %}" href="{{ url_for('my_bookings') }}">My Bookings</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="container">
+          <div class="flash-list">
+            {% for category, msg in messages %}
+              <div class="flash flash-{{ category }}">{{ msg }}</div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block hero %}{% endblock %}
+
+    <div class="container page-pad">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div>MOVIE MAGIC &middot; Cloud-Based Smart Movie Ticket Booking System (Flask &bull; boto3 &bull; Amazon DynamoDB &bull; Amazon SNS &bull; EC2)</div>
+      <div style="margin-top:6px; color:var(--gold); font-weight:600; letter-spacing:0.03em;">
+        Made by Sreemanthraj (Nova)
+      </div>
+    </div>
+  </footer>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

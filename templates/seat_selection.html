@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% block title %}Select Seats – {{ movie.title }} | Movie Magic{% endblock %}
+
+{% block content %}
+<!-- Top Seats.movie-style Show Bar -->
+<div class="seats-topbar">
+  <div class="seats-topbar-left">
+    <a class="btn btn-secondary btn-sm btn-pill" href="{{ url_for('movie_detail', movie_id=movie.movie_id, city=show.city) }}">
+      &larr; All shows
+    </a>
+    <div>
+      <h2 style="font-family:'Space Grotesk',sans-serif; font-size:1.25rem; line-height:1.2;">
+        {{ movie.title }}
+      </h2>
+      <p class="muted" style="font-size:0.82rem;">
+        {{ show.theater }} ({{ show.city }}) &bull; {{ show.screen }} &bull; {{ show.show_date }}, {{ show.show_time }}
+      </p>
+    </div>
+  </div>
+
+  <div class="seats-controls-bar">
+    <div class="tickets-stepper" aria-label="Tickets count">
+      <span class="stepper-label">Tickets</span>
+      <button id="tickets-minus-btn" type="button" class="stepper-btn" aria-label="Decrease tickets">&minus;</button>
+      <span id="tickets-count-val" class="stepper-val mono">2</span>
+      <button id="tickets-plus-btn" type="button" class="stepper-btn" aria-label="Increase tickets">+</button>
+    </div>
+
+    <button id="auto-pick-best-btn" type="button" class="btn btn-primary btn-sm btn-pill">
+      &#10022; Best seats
+    </button>
+
+    <button
+      id="refresh-seats-btn"
+      type="button"
+      class="btn btn-secondary btn-sm btn-pill"
+      data-api-url="{{ url_for('api_show_seats', movie_id=movie.movie_id, show_id=show.show_id) }}"
+    >
+      Refresh Live Seats
+    </button>
+  </div>
+</div>
+
+<!-- Swapped Layout: Left = 3D Seat Perspective & Score Card, Right = 2D Seat Selection & Checkout -->
+<div class="seats-workspace-grid seats-swapped">
+  <!-- Left: Large 3D Perspective Viewport + Crisp Score Card -->
+  <div class="inspector-column">
+    <div class="cinema3d-frame">
+      <div class="cinema3d-hud-top">
+        <div class="cam-mode-pills">
+          <button id="cam-seat-btn" type="button" class="cam-pill active">Seat</button>
+          <button id="cam-hall-btn" type="button" class="cam-pill">Hall</button>
+        </div>
+        <button id="cam-reset-btn" type="button" class="cam-reset-btn" title="Reset camera angle">&#8634;</button>
+      </div>
+
+      <canvas id="cinema3d-canvas"></canvas>
+
+      <div id="hall-legend-bar" class="cinema3d-hall-legend" style="display:none;">
+        <span><i class="dot-hl" style="background:#22c55e;"></i> Available</span>
+        <span><i class="dot-hl" style="background:#eab308;"></i> Bestseller</span>
+        <span><i class="dot-hl" style="background:#52525b;"></i> Sold</span>
+        <span><i class="dot-hl" style="background:#fb7185;"></i> Your seats</span>
+      </div>
+      <div class="cinema3d-drag-hint">
+        Drag to look around &bull; Switch to Hall to orbit &amp; click 3D seats
+      </div>
+    </div>
+
+    <!-- Seats.movie Crisp Score & Geometry Card -->
+    <div class="seat-score-card">
+      <div class="score-top-flex">
+        <div class="score-header" style="margin-bottom:0;">
+          <div class="score-ring-wrap">
+            <svg class="score-ring-svg" width="52" height="52" viewBox="0 0 52 52">
+              <circle cx="26" cy="26" r="20" fill="none" stroke="#e4e4e7" stroke-width="4.5" />
+              <circle
+                id="score-ring-arc"
+                cx="26"
+                cy="26"
+                r="20"
+                fill="none"
+                stroke="#16a34a"
+                stroke-width="4.5"
+                stroke-linecap="round"
+                transform="rotate(-90 26 26)"
+              />
+            </svg>
+            <span id="score-value-num" class="score-ring-num mono">98</span>
+          </div>
+          <div>
+            <div id="score-seat-title" class="score-seat-heading">C5 &middot; INR {{ show.price }}</div>
+            <div id="score-verdict-text" class="score-verdict-sub">Excellent &middot; Sweet spot</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="multi-seat-pills" class="multi-seat-pills"></div>
+
+      <div class="metrics-grid metrics-grid-3">
+        <div class="metric-cell">
+          <span class="metric-label">Distance to screen</span>
+          <strong id="metric-distance" class="metric-val mono">5.5 m</strong>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">From centre</span>
+          <strong id="metric-side" class="metric-val">Centred</strong>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">Screen fills</span>
+          <strong id="metric-fov" class="metric-val mono">51° (immersive)</strong>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">Neck tilt</span>
+          <strong id="metric-tilt" class="metric-val mono">4° up</strong>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">Row</span>
+          <strong id="metric-row" class="metric-val">3 of 6</strong>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">Nearest aisle</span>
+          <strong id="metric-aisle" class="metric-val">On aisle</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: 2D Seat Selection Map + Checkout Card -->
+  <div class="seat-picker-column">
+    <div
+      class="card auditorium-card compact-seat-card"
+      id="seat-map-root"
+      data-base-price="{{ show.price }}"
+      data-vip-surcharge="{{ vip_surcharge }}"
+    >
+      <div class="screen-indicator" style="margin-bottom:16px;">
+        <div class="screen-arc"></div>
+        <span class="mono muted" style="font-size:0.68rem; letter-spacing:0.18em; text-transform:uppercase;">
+          All Eyes This Way &bull; Cinema Screen
+        </span>
+      </div>
+
+      <div class="seat-map-2d">
+        {% for row in seat_rows %}
+          {% set is_vip = row in vip_rows %}
+          {% if row == 'A' %}
+            <div class="tier-divider mono">CLASSIC &bull; INR {{ show.price }}</div>
+          {% elif row == 'E' %}
+            <div class="tier-divider mono" style="color:var(--gold);">EXECUTIVE LOUNGE &bull; INR {{ show.price + vip_surcharge }}</div>
+          {% endif %}
+          <div class="seat-row seat-row-compact">
+            <span class="row-label">{{ row }}</span>
+            {% for num in range(1, seats_per_row + 1) %}
+              {% set code = row ~ num %}
+              {% set is_booked = code in show.booked_seats %}
+              {% set is_best = (row in ['C', 'D']) and (num >= 3 and num <= 8) %}
+              {% set is_good = (row in ['B', 'E']) and (num >= 3 and num <= 8) %}
+              <button
+                type="button"
+                class="seat-btn seat-btn-compact {% if is_vip %}vip{% endif %} {% if is_best %}tier-best{% elif is_good %}tier-good{% endif %} {% if is_booked %}booked{% endif %}"
+                data-seat="{{ code }}"
+                data-vip="{{ 'true' if is_vip else 'false' }}"
+                {% if is_booked %}disabled title="Already booked"{% else %}title="Seat {{ code }} - INR {{ show.price + (vip_surcharge if is_vip else 0) }}"{% endif %}
+              >
+                {{ num }}
+              </button>
+              {% if num == 5 %}
+                <span class="seat-aisle-gap"></span>
+              {% endif %}
+            {% endfor %}
+            <span class="row-label">{{ row }}</span>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="seat-legend" style="margin-top:16px; padding-top:12px; gap:10px; font-size:0.74rem;">
+        <div class="legend-item"><span class="legend-box best"></span><span>Best (C–D)</span></div>
+        <div class="legend-item"><span class="legend-box good"></span><span>Good</span></div>
+        <div class="legend-item"><span class="legend-box vip"></span><span>VIP (E–F)</span></div>
+        <div class="legend-item"><span class="legend-box selected"></span><span>Selected</span></div>
+        <div class="legend-item"><span class="legend-box booked"></span><span>Booked</span></div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:18px 20px;">
+      <div class="summary-row">
+        <span class="muted">Selected Seats</span>
+        <strong id="selected-seats-label" class="mono">None</strong>
+      </div>
+      <div class="summary-row">
+        <span class="muted">Tickets</span>
+        <span id="seat-count-label" class="mono">0</span>
+      </div>
+      <div class="summary-total" style="padding:12px 0;">
+        <span>Total Payable</span>
+        <span id="total-amount-label" class="mono">INR 0</span>
+      </div>
+
+      {% if current_user %}
+        <form method="post" action="{{ url_for('book_show', movie_id=movie.movie_id, show_id=show.show_id) }}">
+          <input type="hidden" id="selected-seats-input" name="selected_seats" value="" />
+          <button id="book-submit-btn" type="submit" class="btn btn-primary btn-pill" style="width:100%;" disabled>
+            Proceed to Book Tickets
+          </button>
+        </form>
+        <p class="muted" style="font-size:0.76rem; margin-top:10px; text-align:center;">
+          Confirmation sent to <strong>{{ current_user.email }}</strong> via Amazon SNS.
+        </p>
+      {% else %}
+        <a
+          class="btn btn-primary btn-pill"
+          style="width:100%;"
+          href="{{ url_for('login', next=url_for('book_show', movie_id=movie.movie_id, show_id=show.show_id)) }}"
+        >
+          Login to Complete Booking
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/cinema3d.js') }}"></script>
+<script src="{{ url_for('static', filename='js/seats.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Movie Magic – Book Movie Tickets Online{% endblock %}
+
+{% block hero %}
+{% set featured = movies[:3] %}
+{% if featured %}
+<section class="district-hero-band">
+  <div class="container">
+    {% for item in featured %}
+      {% set slide_idx = loop.index0 %}
+      <div class="district-hero-slide {% if loop.first %}active{% endif %}">
+        <div class="district-hero-left">
+          <h1 class="district-hero-title">{{ item.title }}</h1>
+          <div class="district-hero-meta">
+            <strong>{{ item.certificate }}</strong>
+            <span>|</span>
+            <span>{{ item.genre }}, {{ item.language }}</span>
+            <span>&bull;</span>
+            <span>{{ item.duration }}</span>
+            <span class="rating-chip" style="margin-left:6px;">&#9733; {{ item.rating }}</span>
+          </div>
+          <p class="district-hero-desc">{{ item.description }}</p>
+          <div class="district-hero-actions">
+            <a class="btn btn-primary btn-hero-book" href="{{ url_for('movie_detail', movie_id=item.movie_id, city=selected_city) }}">
+              Book now
+            </a>
+            {% if featured|length > 1 %}
+              <div class="hero-dots" aria-label="Featured movies">
+                {% for d in featured %}
+                  <button type="button" class="hero-dot {% if loop.index0 == slide_idx %}active{% endif %}" data-slide-index="{{ loop.index0 }}" aria-label="Slide {{ loop.index }}"></button>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <a class="district-hero-poster" href="{{ url_for('movie_detail', movie_id=item.movie_id, city=selected_city) }}" style="background: {{ item.poster_gradient }};">
+          {% if item.poster_url %}
+            <img class="poster-img-bg" src="{{ item.poster_url }}" alt="{{ item.title }} poster" />
+          {% endif %}
+          <div class="poster-art-scrim"></div>
+          <div class="poster-top">
+            <span class="rating-chip">&#9733; {{ item.rating }}</span>
+            <span class="pill">{{ item.certificate }}</span>
+          </div>
+          <div class="poster-bottom">
+            <span class="mono" style="font-size:0.7rem; color:var(--gold); letter-spacing:0.1em;">NOW SHOWING</span>
+            <div style="font-size:1.35rem; font-weight:700; line-height:1.15;">{{ item.title }}</div>
+            <div class="poster-sub">{{ item.language }} &bull; {{ item.genre }}</div>
+          </div>
+        </a>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="all-movies-section">
+  <h2 class="district-section-heading">All movies</h2>
+
+  <div class="district-filter-row" style="margin-bottom:24px;">
+    <form method="get" action="{{ url_for('index') }}" style="display:inline-flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      {% if search_query %}
+        <input type="hidden" name="q" value="{{ search_query }}" />
+      {% endif %}
+      <select class="district-chip" name="city" onchange="this.form.submit()" aria-label="Filter by city">
+        <option value="">All Cities</option>
+        {% for city in all_cities %}
+          <option value="{{ city }}" {% if selected_city == city %}selected{% endif %}>{{ city }}</option>
+        {% endfor %}
+      </select>
+    </form>
+
+    <a class="district-chip {% if not selected_genre %}active{% endif %}" href="{{ url_for('index', city=selected_city, q=search_query) }}">
+      All Genres
+    </a>
+    {% for genre in all_genres %}
+      <a class="district-chip {% if selected_genre == genre %}active{% endif %}" href="{{ url_for('index', city=selected_city, genre=genre, q=search_query) }}">
+        {{ genre }}
+      </a>
+    {% endfor %}
+    {% if selected_city or selected_genre or search_query %}
+      <a class="district-chip" href="{{ url_for('index') }}" style="color:var(--gold);">Reset</a>
+    {% endif %}
+  </div>
+
+  {% if movies %}
+    <div class="district-movie-grid">
+      {% for movie in movies %}
+        <a class="district-poster-card" href="{{ url_for('movie_detail', movie_id=movie.movie_id, city=selected_city) }}">
+          <div class="district-poster-visual" style="background: {{ movie.poster_gradient }};">
+            {% if movie.poster_url %}
+              <img class="poster-img-bg" src="{{ movie.poster_url }}" alt="{{ movie.title }} poster" />
+            {% endif %}
+            <div class="poster-art-scrim"></div>
+            <div class="poster-top">
+              <span class="rating-chip" style="font-size:0.74rem; padding:3px 8px;">&#9733; {{ movie.rating }}</span>
+              <span class="pill" style="font-size:0.7rem;">{{ movie.genre }}</span>
+            </div>
+            {% if not movie.poster_url %}
+              <div class="poster-bottom">
+                <div class="mono" style="font-size:0.68rem; color:var(--gold); letter-spacing:0.08em;">
+                  {{ movie.duration }}
+                </div>
+                <div style="font-size:0.8rem; color:rgba(255,255,255,0.86); line-height:1.3;">
+                  {{ movie.tagline }}
+                </div>
+              </div>
+            {% endif %}
+          </div>
+          <div class="district-poster-footer">
+            <h3>{{ movie.title }}</h3>
+            <p>{{ movie.certificate }} &nbsp;|&nbsp; {{ movie.language }}</p>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card" style="margin-bottom:40px;">
+      <h3>No movies match your filters</h3>
+      <p class="muted" style="margin: 8px 0 16px;">
+        Try clearing your city, genre, or search keyword to browse all available shows.
+      </p>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('index') }}">Show All Movies</a>
+    </div>
+  {% endif %}
+</section>
+
+<!-- District-Style FAQ / Platform Highlights Card -->
+<section class="faq-section">
+  <h2 class="district-section-heading">Frequently Asked Questions</h2>
+  <div class="faq-card">
+    <div class="faq-item">
+      <h3>How does Movie Magic guarantee real-time seat availability?</h3>
+      <p>
+        Every seat reservation uses optimistic concurrency control in Amazon DynamoDB so two users cannot book the same seat during high-traffic weekend releases.
+      </p>
+    </div>
+    <div class="faq-item">
+      <h3>How do I receive my ticket confirmation?</h3>
+      <p>
+        Once your seats are locked, Movie Magic publishes an instant confirmation message through Amazon SNS directly to your registered email address and generates a printable Digital E-Ticket.
+      </p>
+    </div>
+    <div class="faq-item">
+      <h3>How can I preview my seat view before booking?</h3>
+      <p>
+        On the seat selection page, click any seat to inspect its live eye-level screen perspective, view-quality score, distance, and neck tilt, or switch to Hall mode to orbit the auditorium and pick seats directly.
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/hero.js') }}"></script>
+{% endblock %}
